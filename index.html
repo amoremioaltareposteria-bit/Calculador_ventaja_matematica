@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de Ventaja</title>
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ventaja">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: herramienta de dinero, precisa y sobria
+   IDEA hoja de especificaciones de ingeniería: tira de título cobalto, paneles exactos
+   PICTURE el resultado en vivo: barra de 0–100% con tu probabilidad contra la de la casa, y el VE grande
+   COLOUR blanco, tinta negra, cobalto #1240e0, zonas #eef2ff; verde/rojo solo para valor/sin valor
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT laptop: entradas a la izquierda, resultado a la derecha; teléfono: resultado arriba, entradas abajo */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0d0f14,#eef0f7);--soft:light-dark(#555b6e,#a3a9bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbef,#262e4a);--co:light-dark(#1240e0,#5b7cff);--good:light-dark(#0f7a3d,#4cd98a);--bad:light-dark(#c2271b,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.strip{background:var(--co);color:#fff;padding:18px max(4vw,16px) 0}
+.strip h1{margin:0;font-size:clamp(26px,5vw,36px);line-height:1.05;letter-spacing:-.02em;font-weight:700}
+.strip p{margin:4px 0 14px;opacity:.85;font-size:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{font:600 15px Inter,sans-serif;background:transparent;color:#fff;border:0;border-radius:8px 8px 0 0;padding:10px 16px;min-height:44px;cursor:pointer;opacity:.8}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+.tabs button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+main{padding:20px max(4vw,16px) 40px;max-width:1100px}
+.view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+.view[hidden]{display:none}
+@media(max-width:760px){.view{grid-template-columns:minmax(0,1fr)}.res{order:-1;position:sticky;top:0;z-index:2}}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h2{margin:0 0 10px;font-size:18px;font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+input{display:block;width:100%;margin-top:4px;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+input:focus-visible{outline:2px solid var(--co);border-color:var(--co)}
+.hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+.res{background:var(--bg);border:2px solid var(--co);border-radius:12px;padding:16px}
+.verdict{font:700 clamp(30px,6vw,44px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0}
+.verdict small{display:block;font:500 14px Inter,sans-serif;color:var(--soft);margin-top:4px;letter-spacing:0}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.track{position:relative;height:56px;margin:18px 0 6px}
+.bar{position:absolute;left:0;right:0;top:24px;height:10px;border-radius:5px;background:var(--line)}
+.gap{position:absolute;top:24px;height:10px;border-radius:5px}
+.mk{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:12px;white-space:nowrap}
+.mk i{display:block;width:3px;height:30px;margin:2px auto 0;border-radius:2px}
+.mk.casa{top:30px}.mk.casa i{margin:0 auto 2px}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px;margin:14px 0 0}
+dl div{border-top:1px solid var(--line);padding-top:6px}
+dt{font-size:13px;color:var(--soft)}
+dd{margin:0;font:600 20px "Space Grotesk",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum{font-size:14px;color:var(--soft);margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.leg{display:grid;grid-template-columns:2em minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+.leg span{font:600 15px "Space Grotesk",sans-serif;padding-bottom:12px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer}
+.btn.x{border-color:var(--line);color:var(--soft);padding:0}
+.btn:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.warn{font-size:13px;margin:10px 0 0;color:var(--bad)}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1>Calculadora de Ventaja</h1>
+  <p>¿Tu probabilidad le gana a la de la casa? Momios americanos, como en Draftea.</p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-sencilla" aria-selected="true" data-v="sencilla">Apuesta</button>
+    <button role="tab" id="t-parlay" aria-selected="false" data-v="parlay">Parlay</button>
+    <button role="tab" id="t-clv" aria-selected="false" data-v="clv">CLV</button>
+  </nav>
+</header>
+<main>
+  <section class="view" id="v-sencilla">
+    <div class="panel">
+      <h2>Tu apuesta</h2>
+      <div class="grid2">
+        <label>Momio de tu selección<input id="s-m" inputmode="numeric" value="-110"></label>
+        <label>Momio del otro lado<input id="s-o" inputmode="numeric" value="-110" placeholder="opcional"></label>
+        <label>Tu probabilidad (%)<input id="s-p" inputmode="decimal" value="56"></label>
+        <label>Apuesta ($)<input id="s-a" inputmode="decimal" value="500"></label>
+        <label>Bankroll ($)<input id="s-b" inputmode="decimal" value="25000"></label>
+        <label>Fracción de Kelly<input id="s-k" inputmode="decimal" value="0.25"></label>
+      </div>
+      <p class="hint">El otro lado sirve para quitar la comisión. Kelly 0.25 = apostar un cuarto de lo que dice la fórmula (más seguro).</p>
+    </div>
+    <div class="res" aria-live="polite">
+      <p class="verdict" id="s-v"></p>
+      <div class="track" id="s-track"></div>
+      <div class="ends"><span>0%</span><span>50%</span><span>100%</span></div>
+      <dl id="s-dl"></dl>
+      <p class="sum" id="s-sum"></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-parlay" hidden>
+    <div class="panel">
+      <h2>Selecciones del parlay</h2>
+      <div id="p-legs"></div>
+      <div class="row"><button class="btn" id="p-add">+ Agregar selección</button></div>
+      <div class="grid2" style="margin-top:12px">
+        <label>Apuesta ($)<input id="p-a" inputmode="decimal" value="100"></label>
+      </div>
+      <p class="hint">Supone selecciones independientes. Si son del mismo partido, la casa ya ajusta el momio por la correlación y este cálculo es solo aproximado.</p>
+    </div>
+    <div class="res" aria-live="polite">
+      <p class="verdict" id="p-v"></p>
+      <dl id="p-dl"></dl>
+      <p class="sum" id="p-sum"></p>
+    </div>
+  </section>
+
+  <section class="view" id="v-clv" hidden>
+    <div class="panel">
+      <h2>Valor contra el cierre</h2>
+      <div class="grid2">
+        <label>Momio al que apostaste<input id="c-m" inputmode="numeric" value="150"></label>
+        <label>Momio de cierre<input id="c-c" inputmode="numeric" value="120"></label>
+        <label>Cierre del otro lado<input id="c-o" inputmode="numeric" value="-140" placeholder="opcional"></label>
+      </div>
+      <p class="hint">El cierre es el momio justo antes de que empiece el partido. Si cerró más bajo que tu momio, la casa corrigió hacia tu lado: tenías razón antes que el mercado, ganes o pierdas.</p>
+    </div>
+    <div class="res" aria-live="polite">
+      <p class="verdict" id="c-v"></p>
+      <dl id="c-dl"></dl>
+      <p class="sum" id="c-sum"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(String(v).replace(',', '.').replace('−', '-')); return isFinite(n) ? n : NaN; };
+const dec = m => (!isFinite(m) || (m > -100 && m < 100)) ? NaN : (m < 0 ? 1 + 100 / -m : 1 + m / 100);
+const amer = d => !isFinite(d) || d <= 1 ? '—' : (d >= 2 ? '+' + Math.round((d - 1) * 100) : String(Math.round(-100 / (d - 1))));
+const pct = (x, d = 1) => isFinite(x) ? (x * 100).toFixed(d) + '%' : '—';
+const mxn = x => isFinite(x) ? (x < 0 ? '−' : '') + '$' + Math.abs(x).toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
+const sgn = x => isFinite(x) ? (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + ' pts' : '—';
+const dl = items => items.map(([t, v, c]) => `<div><dt>${esc(t)}</dt><dd class="${c || ''}">${esc(v)}</dd></div>`).join('');
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem('calcVentaja') || '{}'); } catch (e) {}
+const save = () => { try { localStorage.setItem('calcVentaja', JSON.stringify(store)); } catch (e) {} };
+
+/* ---------- Apuesta sencilla ---------- */
+const sIds = ['s-m', 's-o', 's-p', 's-a', 's-b', 's-k'];
+function sencilla() {
+  const m = num($('s-m').value), o = num($('s-o').value), p = num($('s-p').value) / 100;
+  const a = num($('s-a').value), b = num($('s-b').value), k = num($('s-k').value);
+  const d = dec(m), imp = 1 / d;
+  const dOtro = dec(o), impO = 1 / dOtro, hayOtro = isFinite(dOtro);
+  const justa = hayOtro ? imp / (imp + impO) : imp, vig = hayOtro ? imp + impO - 1 : NaN;
+  if (!isFinite(d)) { $('s-v').innerHTML = 'Momio inválido<small>Debe ser −100 o menor, o +100 o mayor</small>'; $('s-v').className = 'verdict neg'; $('s-dl').innerHTML = ''; $('s-track').innerHTML = ''; $('s-sum').textContent = ''; return; }
+  if (!(p > 0 && p < 1)) { $('s-v').innerHTML = 'Escribe tu probabilidad<small>Un número entre 0 y 100</small>'; $('s-v').className = 'verdict'; $('s-dl').innerHTML = ''; $('s-track').innerHTML = ''; $('s-sum').textContent = ''; return; }
+  const gan = a * (d - 1), ve = p * gan - (1 - p) * a;
+  const bb = d - 1, f = (bb * p - (1 - p)) / bb, kelly = Math.max(0, f) * b * (isFinite(k) ? k : 0);
+  const hay = ve > 0;
+  $('s-v').className = 'verdict ' + (hay ? 'pos' : 'neg');
+  $('s-v').innerHTML = (hay ? 'Hay valor: ' : 'Sin valor: ') + esc(mxn(ve)) + `<small>valor esperado por apuesta de ${esc(mxn(a))} (${esc(pct(ve / a))})</small>`;
+  const L = Math.min(p, imp), R = Math.max(p, imp);
+  $('s-track').innerHTML = `<div class="bar"></div><div class="gap" style="left:${L * 100}%;width:${(R - L) * 100}%;background:var(--${hay ? 'good' : 'bad'})"></div>
+    <div class="mk" style="left:${p * 100}%;color:var(--co)">Tú ${esc(pct(p))}<i style="background:var(--co)"></i></div>
+    <div class="mk casa" style="left:${imp * 100}%;color:var(--soft)"><i style="background:var(--soft)"></i>Casa ${esc(pct(imp))}</div>`;
+  $('s-dl').innerHTML = dl([
+    ['Momio decimal', d.toFixed(3)],
+    ['Prob. implícita', pct(imp)],
+    ['Prob. justa (sin comisión)', hayOtro ? pct(justa) : '—'],
+    ['Comisión del mercado', hayOtro ? pct(vig) : '—'],
+    ['Tu ventaja vs. justa', sgn(p - justa), p > justa ? 'pos' : 'neg'],
+    ['Si pega cobras', mxn(a * d)],
+    ['Ganancia si pega', mxn(gan)],
+    ['Kelly sugiere', mxn(kelly) + (b > 0 ? ' (' + pct(kelly / b) + ')' : '')],
+  ]);
+  $('s-sum').textContent = `Cuenta: ${pct(p)} × ${mxn(gan)} − ${pct(1 - p)} × ${mxn(a)} = ${mxn(ve)}. Para no perder a la larga necesitas acertar más de ${pct(imp)}.`;
+}
+
+/* ---------- Parlay ---------- */
+let legs = Array.isArray(store.legs) && store.legs.length ? store.legs : [{m: '-122', p: '55'}, {m: '-109', p: '52'}, {m: '-150', p: '62'}];
+function drawLegs() {
+  $('p-legs').innerHTML = legs.map((l, i) => `<div class="leg"><span>${i + 1}</span>
+    <label>Momio<input id="lm${i}" inputmode="numeric" value="${esc(l.m)}"></label>
+    <label>Tu prob. (%)<input id="lp${i}" inputmode="decimal" value="${esc(l.p)}"></label>
+    <button class="btn x" data-del="${i}" aria-label="Quitar selección ${i + 1}">✕</button></div>`).join('');
+}
+function parlay() {
+  legs = legs.map((l, i) => ({m: $('lm' + i).value, p: $('lp' + i).value}));
+  const a = num($('p-a').value);
+  let D = 1, Pc = 1, Pt = 1, ok = legs.length > 0;
+  for (const l of legs) {
+    const d = dec(num(l.m)), p = num(l.p) / 100;
+    if (!isFinite(d) || !(p > 0 && p < 1)) ok = false;
+    D *= d; Pc *= 1 / d; Pt *= p;
+  }
+  if (!ok) { $('p-v').innerHTML = 'Revisa las selecciones<small>Cada una necesita un momio válido y tu probabilidad entre 0 y 100</small>'; $('p-v').className = 'verdict'; $('p-dl').innerHTML = ''; $('p-sum').textContent = ''; return; }
+  const ve = Pt * a * (D - 1) - (1 - Pt) * a, hay = ve > 0;
+  $('p-v').className = 'verdict ' + (hay ? 'pos' : 'neg');
+  $('p-v').innerHTML = (hay ? 'Hay valor: ' : 'Sin valor: ') + esc(mxn(ve)) + `<small>valor esperado del boleto de ${esc(mxn(a))}</small>`;
+  $('p-dl').innerHTML = dl([
+    ['Selecciones', String(legs.length)],
+    ['Momio total', amer(D) + ' (' + D.toFixed(2) + ')'],
+    ['Si pega cobras', mxn(a * D)],
+    ['Prob. según la casa', pct(Pc, 2)],
+    ['Tu prob. del boleto', pct(Pt, 2), Pt > Pc ? 'pos' : 'neg'],
+    ['Pega 1 de cada', isFinite(1 / Pt) ? (1 / Pt).toFixed(1) : '—'],
+  ]);
+  $('p-sum').textContent = `Las probabilidades se multiplican: aunque cada selección pegue seguido, el boleto completo pega ${pct(Pt, 1)} de las veces. La comisión también se multiplica en cada selección.`;
+}
+
+/* ---------- CLV ---------- */
+function clv() {
+  const m = num($('c-m').value), c = num($('c-c').value), o = num($('c-o').value);
+  const dm = dec(m), dc = dec(c), dO = dec(o);
+  if (!isFinite(dm) || !isFinite(dc)) { $('c-v').innerHTML = 'Momio inválido<small>Revisa los dos momios</small>'; $('c-v').className = 'verdict neg'; $('c-dl').innerHTML = ''; $('c-sum').textContent = ''; return; }
+  const v = dm / dc - 1;
+  const justa = isFinite(dO) ? (1 / dc) / (1 / dc + 1 / dO) : NaN;
+  const veCierre = isFinite(justa) ? justa * (dm - 1) - (1 - justa) : NaN;
+  $('c-v').className = 'verdict ' + (v > 0 ? 'pos' : 'neg');
+  $('c-v').innerHTML = (v > 0 ? 'Le ganaste al cierre ' : 'El cierre te ganó ') + esc((v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%') +
+    `<small>${v > 0 ? 'Conseguiste mejor precio que el mercado final' : 'El mercado terminó dándote mejor precio que el que tomaste'}</small>`;
+  $('c-dl').innerHTML = dl([
+    ['Tu momio (decimal)', dm.toFixed(3)],
+    ['Cierre (decimal)', dc.toFixed(3)],
+    ['Prob. al cierre (justa)', isFinite(justa) ? pct(justa) : pct(1 / dc)],
+    ['VE con prob. de cierre', isFinite(veCierre) ? pct(veCierre) : '—', veCierre > 0 ? 'pos' : 'neg'],
+  ]);
+  $('c-sum').textContent = 'Si la línea de cierre es la mejor estimación de la probabilidad real, un CLV positivo constante significa ventaja real, aunque los resultados tarden en notarse.';
+}
+
+/* ---------- Pestañas y memoria ---------- */
+function show(v) {
+  for (const t of document.querySelectorAll('.tabs button')) t.setAttribute('aria-selected', t.dataset.v === v);
+  for (const s of ['sencilla', 'parlay', 'clv']) $('v-' + s).hidden = s !== v;
+  store.tab = v; save();
+}
+for (const t of document.querySelectorAll('.tabs button')) t.addEventListener('click', () => show(t.dataset.v));
+
+const allIds = [...sIds, 'p-a', 'c-m', 'c-c', 'c-o'];
+for (const id of allIds) {
+  if (store[id] !== undefined) $(id).value = store[id];
+  $(id).addEventListener('input', () => { store[id] = $(id).value; save(); run(); });
+}
+drawLegs();
+$('p-legs').addEventListener('input', () => { parlay(); store.legs = legs; save(); });
+$('p-legs').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  parlay(); legs.splice(+b.dataset.del, 1); if (!legs.length) legs.push({m: '-110', p: '55'});
+  drawLegs(); parlay(); store.legs = legs; save();
+});
+$('p-add').addEventListener('click', () => { parlay(); legs.push({m: '-110', p: '55'}); drawLegs(); parlay(); store.legs = legs; save(); });
+
+function run() { sencilla(); parlay(); clv(); }
+run();
+show(['sencilla', 'parlay', 'clv'].includes(store.tab) ? store.tab : 'sencilla');
+}
+</script>
+</body>
+</html>
